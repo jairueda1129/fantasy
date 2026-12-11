@@ -1,0 +1,27 @@
+name: Automatizacion BetPlay
+on:
+  schedule:
+    - cron: "0 4 * * 1,4"   # Lunes y jueves 04:00 UTC (11 PM Colombia) -> puntos y precios
+    - cron: "0 5 * * 3"     # Miércoles 05:00 UTC (12 AM Colombia) -> plantillas y fichajes
+  workflow_dispatch:
+    inputs:
+      tarea:
+        description: "scraper o sync"
+        default: "scraper"
+jobs:
+  ejecutar:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install requests supabase
+      - name: Scraper de jornada (lunes/jueves)
+        if: github.event.schedule == '0 4 * * 1,4' || github.event.inputs.tarea == 'scraper'
+        run: python scraper_jornada.py
+      - name: Sync de plantillas (miércoles)
+        if: github.event.schedule == '0 5 * * 3' || github.event.inputs.tarea == 'sync'
+        run: python sync_plantillas.py
