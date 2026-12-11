@@ -2,7 +2,8 @@
 Uso: SUPABASE_URL=... SUPABASE_SERVICE_KEY=... python sync_plantillas.py [--seed]
 NOTA: Sofascore es API no oficial; puede cambiar o bloquear IPs de GitHub Actions.
 """
-import os, sys, time, requests
+import os, sys, time
+from curl_cffi import requests  # imita un navegador real (evita bloqueos)
 from supabase import create_client
 
 TORNEO = 11536  # Primera A Colombia (unique tournament id en Sofascore)
@@ -12,10 +13,14 @@ POS = {"G": "POR", "D": "DEF", "M": "MED", "F": "DEL"}
 sb = create_client(os.environ["SUPABASE_URL"], os.environ["SUPABASE_SERVICE_KEY"])
 
 def get(path):
-    for _ in range(3):
-        r = requests.get(API + path, headers=H, timeout=20)
-        if r.ok: return r.json()
-        time.sleep(2)
+    for i in range(3):
+        try:
+            r = requests.get(API + path, headers=H, timeout=25, impersonate="chrome")
+            if r.status_code == 200: return r.json()
+            print(f"  HTTP {r.status_code} en {path}")
+        except Exception as e:
+            print(f"  Error de red en {path}: {e}")
+        time.sleep(2 * (i + 1))
     return {}
 
 def foto(pid): return f"https://api.sofascore.app/api/v1/player/{pid}/image"
@@ -35,11 +40,14 @@ def tasar(stats):
 
 def sync():
     seasons = get(f"/unique-tournament/{TORNEO}/seasons").get("seasons", [])
-    if len(seasons) < 2: return print("No se pudo leer temporadas (¿bloqueo?). Usa --seed.")
+    if len(seasons) < 2:
+        print("ERROR: Sofascore no respondió (bloqueo de IP). Ejecuta el script desde tu PC.")
+        sys.exit(1)
     actual, previa = seasons[0]["id"], seasons[1]["id"]
     equipos = get(f"/unique-tournament/{TORNEO}/season/{actual}/standings/total")
     equipos = [r["team"] for r in equipos.get("standings", [{}])[0].get("rows", [])]
     print(f"{len(equipos)} equipos encontrados")
+    if not equipos: print("ERROR: sin equipos."); sys.exit(1)
     vistos = set()
     existentes = {j["sofascore_id"]: j for j in sb.table("jugadores").select("*").execute().data if j["sofascore_id"]}
     for t in equipos:
@@ -55,6 +63,7 @@ def sync():
                 "posicion": POS.get(p.get("position"), "MED"), "foto_url": foto(p["id"]),
                 "precio": tasar(st)}).execute()
             time.sleep(0.3)
+        print(f"  {t['name']} ok")
     # salidas: ya no aparecen en Primera A
     for sid, j in existentes.items():
         if sid not in vistos and j["activo"]:
