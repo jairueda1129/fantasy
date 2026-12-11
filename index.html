@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fantasy BetPlay</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<section id="auth"><div class="card"><h1>⚽ Fantasy <span>BetPlay</span></h1>
+  <input id="email" type="email" placeholder="Correo"><input id="pass" type="password" placeholder="Contraseña (6+)">
+  <button id="btnLogin">Entrar</button><button id="btnReg" class="alt">Registrarme</button><p id="authMsg"></p></div></section>
+<main id="app" hidden>
+  <header><h1>Fantasy <span>BetPlay</span></h1><nav>
+    <button data-tab="mercado" class="on">Mercado</button><button data-tab="cancha">Mi Cancha</button>
+    <button data-tab="ranking">Ranking</button><button data-tab="admin" id="tabAdmin" hidden>Comisionado</button>
+    <button id="btnOut" class="alt">Salir</button></nav></header>
+  <section id="mercado" class="tab"><div class="filtros">
+    <select id="fEquipo"><option value="">Todos los equipos</option></select>
+    <select id="fPos"><option value="">Todas</option><option>POR</option><option>DEF</option><option>MED</option><option>DEL</option></select>
+    <select id="fOrden"><option value="precio">Mayor precio</option><option value="cambio">Mayor subida</option><option value="puntos">Mayor puntaje</option></select></div>
+    <div id="grid" class="grid"></div></section>
+  <section id="cancha" class="tab" hidden><div class="resumen" id="resumen"></div><div id="campo"></div>
+    <button id="btnGuardar">Guardar alineación</button><p id="msg"></p></section>
+  <section id="ranking" class="tab" hidden><table id="tabla"></table></section>
+  <section id="admin" class="tab" hidden>
+    <div class="card form"><h3>Nuevo jugador</h3><input id="aNombre" placeholder="Nombre"><input id="aEquipo" placeholder="Equipo">
+      <select id="aPos"><option>POR</option><option>DEF</option><option>MED</option><option>DEL</option></select>
+      <input id="aPrecio" type="number" step="0.1" placeholder="Precio (M)"><input id="aFoto" placeholder="URL foto (opcional)">
+      <button id="btnAdd">Añadir</button></div><div id="aLista"></div></section>
+</main>
+<div id="modal" hidden><div class="card" id="modalBody"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script></body></html>
