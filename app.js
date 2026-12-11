@@ -1,6 +1,6 @@
 // ====== CONFIGURA AQUÍ ======
 const SUPABASE_URL = 'https://mgorueiqihldjawyjome.supabase.co';
-const SUPABASE_ANON_KEY = 'pega-aqui-tu-anon-o-publishable-key';
+const SUPABASE_ANON_KEY = 'sb_publishable_8Hwciyj9_pzLA-9iLM5SIA_zy7qqsfX';
 // ============================
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = s => document.querySelector(s);
