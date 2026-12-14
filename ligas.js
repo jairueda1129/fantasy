@@ -23,14 +23,31 @@
     const b1 = el('button', 'alt', 'Copiar'); b1.onclick = () => copiar(l);
     const b2 = el('a', 'btn-wa', 'WhatsApp'); b2.href = linkWA(l); b2.target = '_blank'; b2.rel = 'noopener';
     const b3 = el('button', null, 'Ver miembros'); b3.onclick = () => abrir(l);
-    a.append(b1, b2, b3); c.append(a);
+    const mio = l.creador === user.id;
+    const b4 = el('button', 'alt peligro', mio ? 'Borrar' : 'Salir'); b4.onclick = () => mio ? borrar(l) : salir(l);
+    a.append(b1, b2, b3, b4); c.append(a);
     return c;
   }
 
-  async function cargar(nuevaId) {
-    const { data, error } = await db().from('ligas').select('id,nombre,codigo').order('created_at', { ascending: false });
+  async function borrar(l) {
+    if (!confirm(`¿Borrar la liga "${l.nombre}"? Se elimina para todos sus miembros.`)) return;
+    const { error } = await db().rpc('borrar_liga', { p_liga: l.id });
+    if (error) return msg('No se pudo borrar: ' + fallo(error));
+    $('lDet').hidden = true; msg('Liga borrada.', true); await cargar(null, true);
+  }
+
+  async function salir(l) {
+    if (!confirm(`¿Salir de la liga "${l.nombre}"?`)) return;
+    const { error } = await db().from('liga_miembros').delete().eq('liga_id', l.id).eq('user_id', user.id);
+    if (error) return msg('No se pudo salir: ' + fallo(error));
+    $('lDet').hidden = true; msg('Saliste de la liga.', true); await cargar(null, true);
+  }
+
+  async function cargar(nuevaId, conservar) {
+    const { data, error } = await db().from('ligas').select('id,nombre,codigo,creador').order('created_at', { ascending: false });
     if (error) { msg(fallo(error)); return false; }
     ligas = data || [];
+    if (!nuevaId && !conservar) $('lMsg').textContent = ''; // limpia errores viejos
     const box = $('lLista'); box.replaceChildren(...ligas.map(l => tarjeta(l, l.id === nuevaId)));
     if (!ligas.length) box.append(el('p', 'msg', 'Aún no estás en ninguna liga. Crea una o entra con un código.'));
     return true;
