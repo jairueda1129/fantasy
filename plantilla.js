@@ -11,6 +11,10 @@ const banco = () => team.filter(j => !tit.has(j.id));
 
 async function cargar() {
   jug = (await sb.from('jugadores').select('*').order('precio', { ascending: false })).data || [];
+  // El sync guarda equipo_id: se toma el nombre del equipo de la tabla equipos (si ya hay columna equipo, se respeta)
+  const eqs = (await sb.from('equipos').select('id,nombre')).data || [];
+  const nomEq = Object.fromEntries(eqs.map(e => [e.id, e.nombre]));
+  jug.forEach(j => { if (!j.equipo && j.equipo_id != null) j.equipo = nomEq[j.equipo_id] || ''; });
   const al = (await sb.from('alineaciones').select('jugador_id,es_titular').eq('user_id', user.id)).data || [];
   team = []; tit = new Set(); selId = null;
   al.forEach(a => { const j = jug.find(x => x.id === a.jugador_id); if (j) { team.push(j); if (a.es_titular) tit.add(j.id); } });
