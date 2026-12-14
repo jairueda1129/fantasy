@@ -22,7 +22,7 @@
     const a = el('div', 'acciones');
     const b1 = el('button', 'alt', 'Copiar'); b1.onclick = () => copiar(l);
     const b2 = el('a', 'btn-wa', 'WhatsApp'); b2.href = linkWA(l); b2.target = '_blank'; b2.rel = 'noopener';
-    const b3 = el('button', null, 'Ver ranking'); b3.onclick = () => { pendiente = l.id; document.querySelector('[data-tab="ranking"]').click(); };
+    const b3 = el('button', null, 'Ver miembros'); b3.onclick = () => abrir(l);
     a.append(b1, b2, b3); c.append(a);
     return c;
   }
@@ -34,6 +34,27 @@
     const box = $('lLista'); box.replaceChildren(...ligas.map(l => tarjeta(l, l.id === nuevaId)));
     if (!ligas.length) box.append(el('p', 'msg', 'Aún no estás en ninguna liga. Crea una o entra con un código.'));
     return true;
+  }
+
+  // Tabla ordenada por puntos; cada fila abre la plantilla del usuario (verPlantilla está en plantilla.js)
+  function tablaMiembros(t, data) {
+    t.replaceChildren();
+    const h = t.createTHead().insertRow();
+    ['#', 'Jugador', 'Puntos'].forEach(x => h.appendChild(el('th', null, x)));
+    const body = t.createTBody();
+    (data || []).forEach((r, i) => {
+      const tr = body.insertRow(); tr.className = 'click';
+      [i + 1, r.nombre || 'Sin nombre', r.puntos ?? 0].forEach(v => tr.appendChild(el('td', null, v)));
+      tr.onclick = () => verPlantilla(r.user_id, r.nombre || 'Sin nombre');
+    });
+  }
+  async function abrir(l) {
+    const { data, error } = await db().rpc('ranking_liga', { p_liga: l.id });
+    if (error) return msg('No pudimos cargar los miembros: ' + fallo(error));
+    $('lDet').hidden = false; $('lDetC').textContent = l.codigo;
+    $('lDetT').textContent = l.nombre + ' · ' + (data || []).length + ' miembro' + ((data || []).length === 1 ? '' : 's');
+    tablaMiembros($('lDetTabla'), data);
+    $('lDet').scrollIntoView({ behavior: 'smooth' });
   }
 
   // ---- Ranking (pestaña Ranking: General + cada liga) ----
@@ -51,10 +72,7 @@
     const { data, error } = await db().rpc('ranking_liga', { p_liga: key });
     const t = $('lTabla'); t.replaceChildren();
     if (error) { $('rkMsg').textContent = 'No pudimos cargar el ranking: ' + fallo(error); return; }
-    const h = t.createTHead().insertRow();
-    ['#', 'Jugador', 'Puntos'].forEach(x => h.appendChild(el('th', null, x)));
-    const body = t.createTBody();
-    (data || []).forEach((r, i) => { const tr = body.insertRow(); [i + 1, r.nombre || 'Sin nombre', r.puntos ?? 0].forEach(v => tr.appendChild(el('td', null, v))); });
+    tablaMiembros(t, data);
   }
 
   // ---- Acciones ----

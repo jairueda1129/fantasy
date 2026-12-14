@@ -171,6 +171,17 @@ footer{text-align:center;color:var(--tenue);font-size:.8rem;padding:1.5rem 1rem 
 .acciones{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.3rem}
 .acciones button,.btn-wa{padding:.55rem 1rem;font-size:.85rem}
 .btn-wa{display:inline-flex;align-items:center;border-radius:999px;font-weight:700;text-decoration:none;color:#06260f;background:#25d366}
+
+/* v2.3: plantilla, banco y perfiles */
+.slot.sel,.bj.sel{outline:3px solid var(--sol);outline-offset:2px;border-radius:14px}
+.slot small{color:#fff;font-size:.68rem;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.banco{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.7rem;margin:.6rem 0 1.2rem}
+.bj{cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:.2rem;text-align:center;padding:.8rem .5rem;border-radius:18px;border:1px solid var(--borde);background:var(--vidrio);font-size:.85rem}
+.bj small{color:var(--tenue)}
+.campo-mini{position:relative;border-radius:20px;padding:.5rem .2rem;background:repeating-linear-gradient(180deg,#14804f 0 50px,#10905a 50px 100px)}
+.campo-mini .slot{min-width:56px;cursor:default} .campo-mini .foto{width:44px;height:44px}
+tr.click{cursor:pointer} tr.click:hover td{background:rgba(255,255,255,.12)}
+#lDet{margin-top:1.6rem} #lDet .codigo{font-size:1.2rem;padding:.4rem .9rem}
 </style>
 <!-- ANUNCIOS: cuando AdSense te apruebe, pega aquí su <script> y cambia cada <div class="ad"> por su <ins class="adsbygoogle"> -->
 </head>
@@ -235,8 +246,10 @@ footer{text-align:center;color:var(--tenue);font-size:.8rem;padding:1.5rem 1rem 
 
   <section id="cancha" class="tab" hidden>
     <div class="resumen" id="resumen"></div>
+    <p class="msg">Hasta 24 fichas: 11 titulares y el resto en el banco. Toca un suplente y luego un titular de su misma posición para cambiarlos.</p>
     <div id="campo"></div>
-    <button id="btnGuardar">Guardar alineación</button>
+    <h3>Banco</h3><div id="banco" class="banco"></div>
+    <button id="btnGuardar">Guardar plantilla</button>
     <p id="msg" class="msg" role="status"></p>
   </section>
 
@@ -252,6 +265,10 @@ footer{text-align:center;color:var(--tenue);font-size:.8rem;padding:1.5rem 1rem 
     </div>
     <p id="lMsg" class="msg" role="status"></p>
     <div id="lLista" class="ligas-grid"></div>
+    <div id="lDet" hidden>
+      <div class="liga-cab"><h2 id="lDetT"></h2><div class="codigo" id="lDetC"></div></div>
+      <table id="lDetTabla"></table>
+    </div>
   </section>
 
   <section id="ranking" class="tab" hidden>
@@ -273,11 +290,12 @@ footer{text-align:center;color:var(--tenue);font-size:.8rem;padding:1.5rem 1rem 
   </section>
 
   <div class="ad ad-bottom" data-slot="bottom">Espacio publicitario</div>
-  <footer>Diseño v2.2 · Proyecto de aficionados, no afiliado a la Dimayor ni a BetPlay.</footer>
+  <footer>Diseño v2.3 · Proyecto de aficionados, no afiliado a la Dimayor ni a BetPlay.</footer>
 </main>
 
 <div id="modal" hidden><div class="card" id="modalBody"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
-<script src="ligas.js?v=3"></script>
+<script src="plantilla.js?v=1"></script>
+<script src="ligas.js?v=4"></script>
 </body></html>
