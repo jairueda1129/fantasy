@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081433">
 <title>Fantasy BetPlay</title>
-<meta name="description" content="Arma tu 4-3-3 de la liga colombiana, suma puntos y compite con tus amigos en ligas privadas.">
+<meta name="description" content="Arma tu once de la liga colombiana, suma puntos y compite con tus amigos en ligas privadas.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -209,7 +209,7 @@ button.peligro{color:var(--rojo);border-color:rgba(255,92,108,.5)}
     <div class="auth-brand">
       <svg class="bola"><use href="#ball"/></svg>
       <h1 class="logo">Fantasy <span>BetPlay</span></h1>
-      <p class="lema">Arma tu 4-3-3, suma puntos en cada fecha y gana a tus amigos en ligas privadas.</p>
+      <p class="lema">Arma tu plantel, elige tu once en cada jornada y gana a tus amigos en ligas privadas.</p>
     </div>
     <div class="card">
       <h2>Bienvenido</h2>
@@ -241,23 +241,25 @@ button.peligro{color:var(--rojo);border-color:rgba(255,92,108,.5)}
 
   <section id="mercado" class="tab">
     <div class="hero">
-      <div><h2>Ficha a los mejores de la liga</h2><p>Tienes 100M para armar tu 4-3-3. Elige bien: su precio sube y baja con su rendimiento.</p></div>
+      <div><h2>Ficha a los mejores de la liga</h2><p>Tienes 100M para armar un plantel de 24. Cada punto de tus titulares te da 0.1M extra para fichar.</p></div>
       <svg class="bola"><use href="#ball"/></svg>
     </div>
     <div class="filtros">
       <select id="fEquipo" aria-label="Equipo"><option value="">Todos los equipos</option></select>
       <select id="fPos" aria-label="Posición"><option value="">Todas las posiciones</option><option>POR</option><option>DEF</option><option>MED</option><option>DEL</option></select>
-      <select id="fOrden" aria-label="Ordenar por"><option value="precio">Mayor precio</option><option value="cambio">Mayor subida</option><option value="puntos">Mayor puntaje</option></select>
+      <select id="fOrden" aria-label="Ordenar por"><option value="precio">Mayor precio</option><option value="puntos">Mayor puntaje</option><option value="goles">Más goles</option></select>
     </div>
     <div id="grid" class="grid"></div>
   </section>
 
   <section id="cancha" class="tab" hidden>
+    <div class="filtros"><select id="jSel" aria-label="Jornada"></select></div>
+    <p id="jInfo" class="msg" role="status"></p>
     <div class="resumen" id="resumen"></div>
-    <p class="msg">Hasta 24 fichas: 11 titulares y el resto en el banco. Toca un suplente y luego un titular de su misma posición para cambiarlos.</p>
+    <p class="msg">Plantel de hasta 24 fichas (cualquier posición). En cada jornada elige 11 titulares: 1 POR, 3-5 DEF, 3-5 MED y 1-3 DEL. Toca un jugador del banco para subirlo al campo y un titular para bajarlo. Se bloquea al empezar el primer partido de la jornada.</p>
     <div id="campo"></div>
     <h3>Banco</h3><div id="banco" class="banco"></div>
-    <button id="btnGuardar">Guardar plantilla</button>
+    <button id="btnGuardar">Guardar</button>
     <p id="msg" class="msg" role="status"></p>
   </section>
 
@@ -299,12 +301,11 @@ button.peligro{color:var(--rojo);border-color:rgba(255,92,108,.5)}
   </section>
 
   <div class="ad ad-bottom" data-slot="bottom">Espacio publicitario</div>
-  <footer>Diseño v2.6 · Proyecto de aficionados, no afiliado a la Dimayor ni a BetPlay.</footer>
+  <footer>Diseño v3.0 · Proyecto de aficionados, no afiliado a la Dimayor ni a BetPlay.</footer>
 </main>
 
 <div id="modal" hidden><div class="card" id="modalBody"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=2"></script>
-<script src="plantilla.js?v=3"></script>
+<script src="app.js?v=3"></script>
 <script src="ligas.js?v=5"></script>
 </body></html>
