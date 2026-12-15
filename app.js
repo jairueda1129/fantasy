@@ -9,12 +9,11 @@ const M = n => Number(n || 0).toFixed(1) + 'M';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sil = n => `https://ui-avatars.com/api/?background=13306b&color=ffd100&name=${encodeURIComponent(n)}`;
 const ini = n => String(n || '?').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-const escudo = j => j.escudo ? `<img class="esc" src="${esc(j.escudo)}" alt="" onerror="this.remove()">` : '';
-const avatar = j => `<span class="foto av"><b>${esc(ini(j.nombre))}</b></span>`;
-const img = j => `<span class="fw">${(j.foto_url && !j.foto_url.includes('ui-avatars.com'))
-  ? `<img class="foto" src="${esc(j.foto_url)}" data-n="${esc(j.nombre)}" onerror="fotoFalla(this)" alt="">`
-  : avatar(j)}${escudo(j)}</span>`;
-function fotoFalla(el) { const t = document.createElement('template'); t.innerHTML = avatar({ nombre: el.dataset.n }); el.replaceWith(t.content.firstChild); }
+const avatar = j => `<span class="foto av">${j.escudo ? `<img src="${esc(j.escudo)}" alt="" onerror="this.remove()">` : ''}<b>${esc(ini(j.nombre))}</b></span>`;
+const img = j => (j.foto_url && !j.foto_url.includes('ui-avatars.com'))
+  ? `<img class="foto" src="${esc(j.foto_url)}" data-n="${esc(j.nombre)}" data-e="${esc(j.escudo || '')}" onerror="fotoFalla(this)" alt="">`
+  : avatar(j);
+function fotoFalla(el) { const t = document.createElement('template'); t.innerHTML = avatar({ nombre: el.dataset.n, escudo: el.dataset.e }); el.replaceWith(t.content.firstChild); }
 let user, perfil, jug = [], team = [];
 
 async function entrar() {
