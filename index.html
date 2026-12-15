@@ -190,8 +190,24 @@ button.peligro{color:var(--rojo);border-color:rgba(255,92,108,.5)}
 .foto.av b{font-family:var(--display);font-size:.8em;line-height:1}
 .pc .foto.av{font-size:18px} #modalBody .foto.av{font-size:22px} .campo-mini .foto.av{font-size:10px}
 .fila-a .foto{width:40px;height:40px;flex:none;font-size:9px} .fila-a>span{flex:1;min-width:140px}
+
+/* v2.7: anuncios laterales (solo pantallas anchas) */
+.ad-rail{display:none}
+@media(min-width:1500px){
+  .ad-rail{display:block;position:fixed;top:110px;width:160px;z-index:5}
+  .ad-left{left:calc(50% - 560px - 176px)} .ad-right{right:calc(50% - 560px - 176px)}
+  .ad-rail .ad{width:160px;min-height:600px;margin:0;text-align:center}
+}
+
+/* v2.8: escudo del equipo siempre visible en la esquina de cada jugador */
+.fw{position:relative;display:inline-block;line-height:0;flex:none}
+.fw .foto{display:block;margin:0!important}
+.fw .esc{position:absolute;right:-5%;bottom:-3%;width:36%;height:36%;box-sizing:border-box;padding:8%;object-fit:contain;
+  border-radius:50%;background:#fff;border:2px solid var(--noche2);box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.pc .fw{margin-bottom:.3rem}
+.foto.av b{font-size:1.7em}
 </style>
-<!-- ANUNCIOS: cuando AdSense te apruebe, pega aquí su <script> y cambia cada <div class="ad"> por su <ins class="adsbygoogle"> -->
+<!-- ANUNCIOS: se configuran en ads.js -->
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -237,8 +253,10 @@ button.peligro{color:var(--rojo);border-color:rgba(255,92,108,.5)}
     </nav>
   </header>
 
-  <div class="ad ad-top" data-slot="top">Espacio publicitario</div>
+  <aside class="ad-rail ad-left"><div class="ad" data-slot="left">Anuncio<br>160×600</div></aside>
+  <aside class="ad-rail ad-right"><div class="ad" data-slot="right">Anuncio<br>160×600</div></aside>
 
+  
   <section id="mercado" class="tab">
     <div class="hero">
       <div><h2>Ficha a los mejores de la liga</h2><p>Tienes 100M para armar tu 4-3-3. Elige bien: su precio sube y baja con su rendimiento.</p></div>
@@ -299,12 +317,13 @@ button.peligro{color:var(--rojo);border-color:rgba(255,92,108,.5)}
   </section>
 
   <div class="ad ad-bottom" data-slot="bottom">Espacio publicitario</div>
-  <footer>Diseño v2.6 · Proyecto de aficionados, no afiliado a la Dimayor ni a BetPlay.</footer>
+  <footer>Diseño v2.8 · Proyecto de aficionados, no afiliado a la Dimayor ni a BetPlay.</footer>
 </main>
 
 <div id="modal" hidden><div class="card" id="modalBody"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 <script src="plantilla.js?v=3"></script>
 <script src="ligas.js?v=5"></script>
+<script src="ads.js"></script>
 </body></html>
