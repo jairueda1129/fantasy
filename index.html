@@ -183,6 +183,13 @@ footer{text-align:center;color:var(--tenue);font-size:.8rem;padding:1.5rem 1rem 
 tr.click{cursor:pointer} tr.click:hover td{background:rgba(255,255,255,.12)}
 #lDet{margin-top:1.6rem} #lDet .codigo{font-size:1.2rem;padding:.4rem .9rem}
 button.peligro{color:var(--rojo);border-color:rgba(255,92,108,.5)}
+
+/* v2.6: avatar con escudo y panel admin */
+.foto.av{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;color:var(--noche2);background:linear-gradient(160deg,#fff,#dbe3f6);overflow:hidden}
+.foto.av img{width:52%;height:52%;object-fit:contain}
+.foto.av b{font-family:var(--display);font-size:.8em;line-height:1}
+.pc .foto.av{font-size:18px} #modalBody .foto.av{font-size:22px} .campo-mini .foto.av{font-size:10px}
+.fila-a .foto{width:40px;height:40px;flex:none;font-size:9px} .fila-a>span{flex:1;min-width:140px}
 </style>
 <!-- ANUNCIOS: cuando AdSense te apruebe, pega aquí su <script> y cambia cada <div class="ad"> por su <ins class="adsbygoogle"> -->
 </head>
@@ -282,21 +289,22 @@ button.peligro{color:var(--rojo);border-color:rgba(255,92,108,.5)}
 
   <section id="admin" class="tab" hidden>
     <div class="card form"><h3>Nuevo jugador</h3>
-      <input id="aNombre" placeholder="Nombre"><input id="aEquipo" placeholder="Equipo">
+      <input id="aNombre" placeholder="Nombre"><select id="aEquipo"></select>
       <select id="aPos"><option>POR</option><option>DEF</option><option>MED</option><option>DEL</option></select>
       <input id="aPrecio" type="number" step="0.1" placeholder="Precio (M)">
       <input id="aFoto" placeholder="URL foto (opcional)">
       <button id="btnAdd">Añadir</button></div>
+    <div class="filtros" style="margin-top:1.2rem"><input id="aBuscar" placeholder="Buscar jugador o equipo..."><select id="aFiltro"><option value="">Todos</option><option value="sinfoto">Solo sin foto</option></select></div>
     <div id="aLista"></div>
   </section>
 
   <div class="ad ad-bottom" data-slot="bottom">Espacio publicitario</div>
-  <footer>Diseño v2.5 · Proyecto de aficionados, no afiliado a la Dimayor ni a BetPlay.</footer>
+  <footer>Diseño v2.6 · Proyecto de aficionados, no afiliado a la Dimayor ni a BetPlay.</footer>
 </main>
 
 <div id="modal" hidden><div class="card" id="modalBody"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js"></script>
-<script src="plantilla.js?v=2"></script>
+<script src="app.js?v=2"></script>
+<script src="plantilla.js?v=3"></script>
 <script src="ligas.js?v=5"></script>
 </body></html>
