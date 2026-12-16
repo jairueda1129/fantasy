@@ -21,11 +21,12 @@ const img = j => (j.foto_url && !j.foto_url.includes('ui-avatars.com'))
 function fotoFalla(el) { const t = document.createElement('template'); t.innerHTML = avatar({ nombre: el.dataset.n, escudo: el.dataset.e }); el.replaceWith(t.content.firstChild); }
 const fDia = s => new Date(s + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
 const fHora = s => new Date(s).toLocaleString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: TZ });
-const cerrada = j => !j || !j.cierre || new Date(j.cierre) <= new Date();
+const PROXIMA = { id: 'base', virtual: true };   // "Próxima jornada": se usa cuando no hay ninguna abierta
+const cerrada = j => !j || (!j.virtual && (!j.cierre || new Date(j.cierre) <= new Date()));
 const sinFoto = j => !j.foto_url || j.foto_url.includes('ui-avatars.com');
 
 let user, perfil, jug = [], JM = new Map(), EQUIPOS = [], team = [], tit = new Set();
-let jornadas = [], jSel = null, prefill = false, falta = false;
+let baseSet = new Set(), jornadas = [], jSel = null, prefill = false, falta = false;
 let pres = { base: 100, bonos: 0, total: 100, valor: 0, libre: 100 }, ptsJ = {}, bonoJ = {};
 
 const valor = () => team.reduce((s, j) => s + Number(j.precio), 0);
@@ -44,7 +45,7 @@ async function entrar() {
 }
 
 async function cargar() {
-  const [rj, re, rt, ra, rjo, rp, rpu, rb, rpf, rab] = await Promise.all([
+  const [rj, re, rt, ra, rjo, rp, rpu, rb, rpf, rab, rbs] = await Promise.all([
     sb.from('jugadores').select('*').order('precio', { ascending: false }),
     sb.from('equipos').select('id,nombre,escudo_url'),
     sb.from('totales_jugador').select('*'),
@@ -54,7 +55,8 @@ async function cargar() {
     sb.from('puntos_usuario').select('jornada_id,puntos').eq('user_id', user.id),
     sb.from('bonos_jornada').select('jornada_id,monto').eq('user_id', user.id),
     sb.from('perfiles').select('*').eq('id', user.id).single(),
-    sb.rpc('jornada_abierta')]);
+    sb.rpc('jornada_abierta'),
+    sb.from('alineacion_base').select('jugador_id').eq('user_id', user.id)]);
   falta = !!(rp.error || rjo.error);
   perfil = rpf.data;
   jug = rj.data || []; EQUIPOS = re.data || [];
@@ -69,11 +71,13 @@ async function cargar() {
   JM = new Map(jug.map(j => [j.id, j]));
   team = (ra.data || []).map(a => JM.get(a.jugador_id)).filter(Boolean);
   jornadas = rjo.data || [];
+  baseSet = new Set((rbs.data || []).map(x => x.jugador_id));
+  if (!jornadas.some(j => !cerrada(j))) jornadas.push(PROXIMA);
   const p = Array.isArray(rp.data) ? rp.data[0] : rp.data;
   if (p) pres = { base: +p.base, bonos: +p.bonos, total: +p.total, valor: +p.valor, libre: +p.libre };
   ptsJ = Object.fromEntries((rpu.data || []).filter(x => x.jornada_id).map(x => [x.jornada_id, Number(x.puntos)]));
   bonoJ = Object.fromEntries((rb.data || []).map(x => [x.jornada_id, Number(x.monto)]));
-  if (!jornadas.some(j => j.id === jSel)) jSel = rab.data || (jornadas.length ? jornadas[jornadas.length - 1].id : null);
+  if (!jornadas.some(j => j.id === jSel)) jSel = rab.data || 'base';
   const eq = [...new Set(jug.filter(j => j.activo).map(j => j.equipo))].sort();
   $('#fEquipo').innerHTML = '<option value="">Todos los equipos</option>' + eq.map(e => `<option>${esc(e)}</option>`).join('');
   await cargarTitulares();
@@ -83,13 +87,11 @@ async function cargar() {
 async function cargarTitulares() {
   tit = new Set(); prefill = false;
   const J = jornadaActual(); if (!J) return;
+  const deBase = () => baseSet.forEach(id => { if (team.some(t => t.id === id)) tit.add(id); });
+  if (J.virtual) return deBase();
   const { data } = await sb.from('alineaciones_jornada').select('jugador_id').eq('user_id', user.id).eq('jornada_id', J.id);
   (data || []).forEach(a => { if (cerrada(J) || team.some(t => t.id === a.jugador_id)) tit.add(a.jugador_id); });
-  if (!tit.size && !cerrada(J)) {   // sugiere la alineación de la jornada anterior (hay que guardar para confirmar)
-    const { data: p } = await sb.from('alineaciones_jornada').select('jornada_id,jugador_id').eq('user_id', user.id)
-      .neq('jornada_id', J.id).order('jornada_id', { ascending: false }).limit(11);
-    if (p?.length) { p.filter(x => x.jornada_id === p[0].jornada_id && team.some(t => t.id === x.jugador_id)).forEach(x => tit.add(x.jugador_id)); prefill = tit.size > 0; }
-  }
+  if (!tit.size && !cerrada(J)) { deBase(); prefill = tit.size > 0; }   // sugiere tu alineación guardada
 }
 function pintar() { mercado(); cancha(); admin(); }
 
@@ -153,12 +155,13 @@ function cancha() {
   const J = jornadaActual(), lock = cerrada(J), T = tits(), B = team.filter(j => !tit.has(j.id));
   const v = valor(), n = p => cuenta(T, p);
   $('#jSel').innerHTML = jornadas.length
-    ? jornadas.map(j => `<option value="${j.id}"${j.id === jSel ? ' selected' : ''}>Jornada ${fDia(j.inicio)} – ${fDia(j.fin)}${cerrada(j) ? ' 🔒' : ''}</option>`).join('')
+    ? jornadas.map(j => `<option value="${j.id}"${j.id === jSel ? ' selected' : ''}>${j.virtual ? 'Próxima jornada' : `Jornada ${fDia(j.inicio)} – ${fDia(j.fin)}${cerrada(j) ? ' 🔒' : ''}`}</option>`).join('')
     : '<option>Sin jornadas todavía</option>';
   $('#jInfo').textContent = falta ? 'Falta ejecutar la migración SQL en Supabase.'
     : !J ? 'Aún no hay jornadas programadas (se crean al ejecutar sync_partidos.py).'
+    : J.virtual ? '✏️ Aún no hay jornada programada. Arma tu equipo y pulsa Guardar: se usará en cuanto se abra la próxima jornada.'
     : lock ? `🔒 Alineación bloqueada${ptsJ[J.id] != null ? ' · Puntos: ' + ptsJ[J.id] : ''}${bonoJ[J.id] ? ' · Bono: +' + M(bonoJ[J.id]) : ''}`
-    : `✏️ Puedes cambiar tus titulares hasta ${fHora(J.cierre)}${prefill ? ' · Copiamos tu alineación anterior: pulsa Guardar para confirmar.' : ''}`;
+    : `✏️ Puedes cambiar tus titulares hasta ${fHora(J.cierre)}. Se usarán en esta y las próximas jornadas hasta que los cambies.${prefill ? ' (Cargamos tu alineación guardada: pulsa Guardar para confirmar.)' : ''}`;
   $('#resumen').innerHTML = `<span>Presupuesto: <b>${M(pres.total)}</b>${pres.bonos ? ` <span class="up">+${M(pres.bonos)} en bonos</span>` : ''}</span>
     <span>Valor plantel: <b>${M(v)}</b></span><span>Libre: <b>${M(pres.total - v)}</b></span>
     <span>Fichas: <b>${team.length}/${MAX_FICHAS}</b></span>
@@ -189,7 +192,7 @@ function bajar(id) {
   if (!J || cerrada(J)) return $('#msg').textContent = 'La alineación de esta jornada está bloqueada.';
   $('#msg').textContent = ''; tit.delete(id); prefill = false; cancha();
 }
-$('#jSel').onchange = async e => { jSel = Number(e.target.value); $('#msg').textContent = ''; await cargarTitulares(); cancha(); };
+$('#jSel').onchange = async e => { jSel = e.target.value === 'base' ? 'base' : Number(e.target.value); $('#msg').textContent = ''; await cargarTitulares(); cancha(); };
 
 $('#btnGuardar').onclick = async () => {
   const btn = $('#btnGuardar'), out = t => $('#msg').textContent = t, J = jornadaActual();
@@ -197,14 +200,14 @@ $('#btnGuardar').onclick = async () => {
   try {
     let { error } = await sb.rpc('guardar_plantel', { p_jugadores: team.map(j => j.id) });
     if (error) return out(/guardar_plantel/.test(error.message) ? 'Falta ejecutar la migración SQL.' : error.message);
-    if (J && !cerrada(J)) {
+    if (!cerrada(J)) {   // jornada abierta o "próxima": siempre editable
       const v = validar(tits());
       if (v) { await cargar(); return out('✅ Plantel guardado. ' + v); }
-      ({ error } = await sb.rpc('guardar_titulares', { p_jornada: J.id, p_jugadores: [...tit] }));
+      ({ error } = await sb.rpc('guardar_titulares', { p_jornada: J.virtual ? null : J.id, p_jugadores: [...tit] }));
       if (error) { await cargar(); return out('Plantel guardado, pero: ' + error.message); }
       await cargar(); return out('✅ Plantel y titulares guardados');
     }
-    await cargar(); out('✅ Plantel guardado (la alineación de esta jornada está bloqueada)');
+    await cargar(); out('✅ Plantel guardado. Esta jornada ya empezó: para cambiar titulares ve a la jornada abierta o a "Próxima jornada".');
   } finally { btn.disabled = false; }
 };
 
