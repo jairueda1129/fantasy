@@ -3,14 +3,14 @@ name: Automatizacion BetPlay
 on:
   schedule:
     - cron: "30 */2 * * *"   # Cada 2 horas: partidos terminados -> puntos, jornadas y bonos
-    - cron: "0 5 * * 3"      # Miércoles 05:00 UTC (12 AM Colombia) -> plantillas y fichajes
+    - cron: "0 5 * * 3"      # Miércoles 05:00 UTC (12 AM Colombia) -> partidos, plantillas y precios
   workflow_dispatch:
     inputs:
       tarea:
         description: "Qué ejecutar"
         type: choice
         default: partidos
-        options: [partidos, plantillas, fotos, todo]
+        options: [partidos, plantillas, precios, fotos, semanal, todo]
       recalcular:
         description: "Reprocesar partidos ya puntuados (solo partidos)"
         type: boolean
@@ -30,25 +30,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.11", cache: pip }
+        with: { python-version: "3.11" }
       - run: pip install requests supabase beautifulsoup4 curl_cffi
 
       - name: Decidir tarea
         id: t
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then T="${{ inputs.tarea }}"
-          elif [ "${{ github.event.schedule }}" = "0 5 * * 3" ]; then T="plantillas"
+          elif [ "${{ github.event.schedule }}" = "0 5 * * 3" ]; then T="semanal"
           else T="partidos"; fi
           echo "tarea=$T" >> "$GITHUB_OUTPUT"
 
       - name: Sync de partidos, puntos y bonos
-        if: steps.t.outputs.tarea == 'partidos' || steps.t.outputs.tarea == 'todo'
+        if: steps.t.outputs.tarea == 'partidos' || steps.t.outputs.tarea == 'semanal' || steps.t.outputs.tarea == 'todo'
         run: python sync_partidos.py ${{ inputs.recalcular && '--recalcular' || '' }}
 
       - name: Sync de plantillas y fichajes
-        if: steps.t.outputs.tarea == 'plantillas' || steps.t.outputs.tarea == 'todo'
+        if: steps.t.outputs.tarea == 'plantillas' || steps.t.outputs.tarea == 'semanal' || steps.t.outputs.tarea == 'todo'
         run: python sync_plantillas.py
+
+      - name: Mercado dinámico (precios)
+        if: steps.t.outputs.tarea == 'precios' || steps.t.outputs.tarea == 'semanal' || steps.t.outputs.tarea == 'todo'
+        run: python actualizar_precios.py
 
       - name: Sync de fotos
         if: (steps.t.outputs.tarea == 'fotos' || steps.t.outputs.tarea == 'todo') && hashFiles('sync_fotos.py') != ''
         run: python sync_fotos.py
+        
