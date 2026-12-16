@@ -105,11 +105,31 @@ def lunes_de(dt_utc):
     return d - timedelta(days=d.weekday())
 
 # ============================ ESPN ============================
+def _scoreboard(a, b):
+    """Eventos de ESPN entre a y b. Devuelve (eventos, ok). Sin 'limit' (ESPN responde 400 con algunos valores)."""
+    dates = f"{a:%Y%m%d}" if a == b else f"{a:%Y%m%d}-{b:%Y%m%d}"
+    for i in range(3):
+        try:
+            r = requests.get(f"{BASE}/scoreboard", params={"dates": dates}, headers=H, timeout=30)
+            if r.ok: return r.json().get("events", []), True
+            if r.status_code == 400: break
+        except (requests.RequestException, ValueError): pass
+        time.sleep(1.5 * (i + 1))
+    return [], False
+
+def _rango(a, b):
+    ev, ok = _scoreboard(a, b)
+    if ok or a == b:
+        if not ok: print(f"  aviso: ESPN rechazó {a:%Y-%m-%d}")
+        return ev
+    m = a + (b - a) // 2          # si falla un rango, se parte en dos hasta llegar a un día
+    return _rango(a, m) + _rango(m + timedelta(days=1), b)
+
 def eventos(desde, hasta):
     out, cur = [], desde
     while cur <= hasta:
-        fin = min(cur + timedelta(days=59), hasta)
-        d = http(f"{BASE}/scoreboard?dates={cur:%Y%m%d}-{fin:%Y%m%d}&limit=500")
+        fin = min(cur + timedelta(days=6), hasta)
+        d = {"events": _rango(cur, fin)}
         for e in d.get("events", []):
             c = (e.get("competitions") or [{}])[0]
             st = ((e.get("status") or c.get("status") or {}).get("type")) or {}
@@ -269,7 +289,7 @@ def mapa_equipos():
 def procesar_partido(ev, jornada_id, resolver, jug, por_espn, por_nombre, global_nombre):
     eq_l, eq_v = resolver(*ev["local"]), resolver(*ev["visita"])
     fila = dict(espn_id=ev["id"], fecha=ev["fecha"].isoformat(), jornada_id=jornada_id, equipo_local_id=eq_l, equipo_visitante_id=eq_v,
-                goles_local=ev["gl"], goles_visitante=ev["gv"], estado="finalizado")
+                goles_local=ev["gl"], goles_visitante=ev["gv"], estado="terminado")
     pid = sb.table("partidos").upsert(fila, on_conflict="espn_id").execute().data[0]["id"]
     J, _ = leer_resumen(ev["id"])
     tabla = leer_tabla(ev["id"])
